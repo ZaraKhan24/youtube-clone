@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 
 // Import components
 import Navbar from "./components/Navbar";
@@ -23,6 +24,8 @@ async function parseResponseSafe(res) {
 }
 
 function HomePage() {
+  const navigate = useNavigate();
+
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [videos, setVideos] = useState([]);
   const [loadingVideos, setLoadingVideos] = useState(true);
@@ -38,6 +41,15 @@ function HomePage() {
 
   const handleSidebarClose = () => {
     setIsSidebarOpen(false);
+  };
+
+  const handleSelectVideo = (video) => {
+    const videoId = video?._id || video?.id;
+    if (videoId) {
+      navigate(`/watch/${videoId}`);
+    } else {
+      setSelectedVideo(video);
+    }
   };
 
   // Fetch live videos from MongoDB backend
@@ -130,7 +142,7 @@ function HomePage() {
         onOpenUploadModal={() => setIsUploadOpen(true)}
         allVideos={videos}
         onSearchQueryChange={setSearchQuery}
-        onSelectSuggestion={(video) => setSelectedVideo(video)}
+        onSelectSuggestion={handleSelectVideo}
       />
 
       <div className="homepage-body">
@@ -161,7 +173,7 @@ function HomePage() {
                 <VideoCard
                   key={video._id || video.id || index}
                   video={video}
-                  onSelectVideo={(vid) => setSelectedVideo(vid)}
+                  onSelectVideo={handleSelectVideo}
                   onDeleteVideo={handleDeleteVideo}
                   onHideVideo={(vidId) =>
                     setVideos((prev) =>
@@ -182,7 +194,7 @@ function HomePage() {
         onVideoUploaded={handleVideoUpload}
       />
 
-      {/* Video Playback Modal */}
+      {/* Fallback Video Playback Modal */}
       <VideoPlayerModal
         video={selectedVideo}
         onClose={() => setSelectedVideo(null)}
