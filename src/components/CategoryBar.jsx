@@ -4,18 +4,10 @@ import { ChevronRight } from "lucide-react";
 
 const categories = [
   "All",
-  "Gaming",
-  "Live",
-  "Grand Theft Auto VI",
-  "Music",
-  "Esports",
-  "Game shows",
-  "Mixes",
-  "Wickets",
-  "Game for Peace",
-  "Data Structures",
-  "Engineering mathematics",
-  "Machine learning",
+  "Test",
+  "Nature",
+  "Mortgage",
+  "Property",
   "Recently uploaded",
 ];
 
