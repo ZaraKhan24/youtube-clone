@@ -82,11 +82,6 @@
   background: #f2f2f2;
 }
 
-.search-container {
-  overflow: visible;
-  align-items: center;
-}
-
 /* YouTube Logo */
 
 .youtube-logo {
@@ -132,13 +127,13 @@
 .search-container {
   display: flex;
   align-items: center;
+  overflow: visible;
   height: 40px;
   width: 100%;
   max-width: 570px;
   min-width: 0;
   border: 1px solid #c6c6c6;
   border-radius: 25px;
-  overflow: hidden;
 }
 
 .search-input {
@@ -147,6 +142,7 @@
   height: 100%;
   padding: 0 16px;
   border: none;
+  border-radius: 25px 0 0 25px;
   outline: none;
   font-size: 15px;
   background: #ffffff;
@@ -163,6 +159,7 @@
   flex-shrink: 0;
   border: none;
   border-left: 1px solid #c6c6c6;
+  border-radius: 0 25px 25px 0;
   background: #f8f8f8;
   display: flex;
   justify-content: center;
@@ -657,48 +654,30 @@
   }
 }
 
-/* Small Mobile */
+/* Mobile & Tablet Navigation (<= 768px) */
 
-@media (max-width: 650px) {
+@media (max-width: 768px) {
   .navbar {
     padding: 0 8px;
     gap: 6px;
+    justify-content: space-between;
   }
 
   .navbar-left {
-    gap: 6px;
-  }
-
-  .navbar-center {
-    margin: 0;
-    flex: 1 1 auto;
     gap: 4px;
-    max-width: none;
+    flex-shrink: 0;
   }
 
-  .search-container {
-    max-width: none;
-    height: 34px;
-    border-radius: 20px;
-  }
-
-  .search-button {
-    width: 40px;
-  }
-
-  .search-input {
-    padding: 0 10px;
-    font-size: 13px;
-    min-width: 0;
-  }
-
-  .navbar-right {
-    gap: 4px;
+  .navbar-left .icon-button {
+    width: 32px;
+    height: 32px;
   }
 
   .youtube-logo,
   .youtube-logo-text {
-    font-size: 16px;
+    font-size: 15px;
+    letter-spacing: -0.6px;
+    gap: 3px;
   }
 
   .youtube-logo sup {
@@ -706,8 +685,46 @@
   }
 
   .youtube-logo-icon {
-    width: 25px;
-    height: 18px;
+    width: 22px;
+    height: 16px;
+    border-radius: 5px;
+  }
+
+  .youtube-logo-icon span {
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-left: 7px solid #ffffff;
+    margin-left: 1px;
+  }
+
+  .navbar-center {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    gap: 0;
+    max-width: none;
+  }
+
+  .search-container {
+    width: 100%;
+    max-width: none;
+    height: 32px;
+    border-radius: 18px;
+  }
+
+  .search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    padding: 0 8px;
+    font-size: 12.5px;
+    border-radius: 18px 0 0 18px;
+  }
+
+  .search-button {
+    width: 34px;
+    flex-shrink: 0;
+    border-radius: 0 18px 18px 0;
   }
 
   .mic-button,
@@ -716,14 +733,23 @@
     display: none;
   }
 
+  .navbar-right {
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
   .create-button {
-    padding: 6px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 50%;
+    justify-content: center;
   }
 
   .profile-avatar {
-    width: 30px;
-    height: 30px;
-    font-size: 13px;
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
   }
 
   .homepage-body {
@@ -733,20 +759,106 @@
 
   .main-content {
     width: 100%;
-    padding: 0 12px 25px;
+    padding: 0 12px 24px;
   }
 
   .category-wrapper {
-    height: 58px;
+    height: 54px;
+    gap: 6px;
+  }
+
+  .category-list {
+    gap: 8px;
+  }
+
+  .category-button {
+    padding: 7px 11px;
+    font-size: 13px;
   }
 
   .videos-grid {
     grid-template-columns: 1fr;
-    gap: 25px;
+    gap: 24px;
+    padding-top: 12px;
   }
 
   .thumbnail-container {
     border-radius: 10px;
+  }
+
+  /* Sidebar hidden by default on mobile */
+  .sidebar,
+  .sidebar.expanded,
+  .sidebar.collapsed,
+  .sidebar.mobile-sidebar {
+    display: none;
+  }
+
+  .sidebar.mobile-sidebar.mobile-open {
+    display: block;
+    position: fixed;
+    top: 56px;
+    left: 0;
+    width: min(260px, 85vw);
+    height: calc(100vh - 56px);
+    height: calc(100dvh - 56px);
+    padding: 12px;
+    background: #ffffff;
+    z-index: 1002;
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.15);
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+
+  .sidebar.mobile-sidebar.mobile-closed {
+    display: none;
+    transform: translateX(-100%);
+    pointer-events: none;
+  }
+
+  /* Dark Background Overlay */
+
+  .sidebar-overlay {
+    position: fixed;
+    top: 56px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 1001;
+  }
+
+  /* Mobile Sidebar Header */
+
+  .mobile-sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 8px 14px;
+    margin-bottom: 4px;
+    font-size: 20px;
+    font-weight: 600;
+    color: #0f0f0f;
+    border-bottom: 1px solid #e5e5e5;
+  }
+
+  .mobile-close-btn {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #0f0f0f;
+    cursor: pointer;
+  }
+
+  .mobile-close-btn:hover {
+    background: #f2f2f2;
   }
 }
 
@@ -1644,101 +1756,5 @@
 @media (max-width: 1024px) {
   .skeleton-rec-thumb {
     width: 160px;
-  }
-}
-
-/* =====================================
-   MOBILE SIDEBAR FIX (<= 768px)
-===================================== */
-
-@media (max-width: 768px) {
-  .homepage-body {
-    display: block;
-    width: 100%;
-  }
-
-  .main-content {
-    width: 100%;
-    padding: 0 12px 24px;
-  }
-
-  .videos-grid {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
-
-  /* Sidebar hidden by default on mobile */
-  .sidebar,
-  .sidebar.expanded,
-  .sidebar.collapsed,
-  .sidebar.mobile-sidebar {
-    display: none;
-  }
-
-  .sidebar.mobile-sidebar.mobile-open {
-    display: block;
-    position: fixed;
-    top: 56px;
-    left: 0;
-    width: min(260px, 85vw);
-    height: calc(100vh - 56px);
-    height: calc(100dvh - 56px);
-    padding: 12px;
-    background: #ffffff;
-    z-index: 1002;
-    overflow-y: auto;
-    overflow-x: hidden;
-    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.15);
-    transform: translateX(0);
-    pointer-events: auto;
-  }
-
-  .sidebar.mobile-sidebar.mobile-closed {
-    display: none;
-    transform: translateX(-100%);
-    pointer-events: none;
-  }
-
-  /* Dark Background Overlay */
-
-  .sidebar-overlay {
-    position: fixed;
-    top: 56px;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.45);
-    z-index: 1001;
-  }
-
-  /* Mobile Sidebar Header */
-
-  .mobile-sidebar-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 8px 14px;
-    margin-bottom: 4px;
-    font-size: 20px;
-    font-weight: 600;
-    color: #0f0f0f;
-    border-bottom: 1px solid #e5e5e5;
-  }
-
-  .mobile-close-btn {
-    width: 36px;
-    height: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: #0f0f0f;
-    cursor: pointer;
-  }
-
-  .mobile-close-btn:hover {
-    background: #f2f2f2;
   }
 }
