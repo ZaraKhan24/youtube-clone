@@ -37,6 +37,7 @@ function HomePage() {
   const [loadingVideos, setLoadingVideos] = useState(true);
   const [fetchError, setFetchError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
 
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState(null);
@@ -152,18 +153,51 @@ function HomePage() {
       throw new Error(data.message || "Failed to delete video");
     }
 
-    setVideos((prev) => prev.filter((item) => (item._id || item.id) !== videoId));
+    setVideos((prev) =>
+      prev.filter((item) => (item._id || item.id) !== videoId)
+    );
     if (selectedVideo && (selectedVideo._id || selectedVideo.id) === videoId) {
       setSelectedVideo(null);
     }
   };
 
+  // Filter by selected category + search query
   const trimmedQuery = searchQuery.trim().toLowerCase();
-  const visibleVideos = trimmedQuery
-    ? videos.filter((vid) =>
-        (vid.title || "").toLowerCase().includes(trimmedQuery)
-      )
-    : videos;
+  const visibleVideos = videos
+    .filter((vid) => {
+      // 1. Category Filter
+      if (
+        selectedCategory !== "All" &&
+        selectedCategory !== "Recently uploaded"
+      ) {
+        const target = selectedCategory.trim().toLowerCase();
+        const vidCategory = String(vid.category || "")
+          .trim()
+          .toLowerCase();
+        const title = String(vid.title || "").toLowerCase();
+        const description = String(vid.description || "").toLowerCase();
+
+        const matchesCategory =
+          vidCategory === target ||
+          title.includes(target) ||
+          description.includes(target);
+
+        if (!matchesCategory) return false;
+      }
+
+      // 2. Search Input Filter
+      if (trimmedQuery) {
+        return (vid.title || "").toLowerCase().includes(trimmedQuery);
+      }
+
+      return true;
+    })
+    .sort((a, b) => {
+      if (selectedCategory === "Recently uploaded") {
+        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+      }
+      return 0;
+    });
 
   return (
     <div className="homepage">
@@ -183,7 +217,10 @@ function HomePage() {
         {/* Main Homepage Content */}
         <main className="main-content">
           {/* Video Categories */}
-          <CategoryBar />
+          <CategoryBar
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+          />
 
           {/* Live Video Cards from MongoDB */}
           <section className="videos-grid">
@@ -193,11 +230,14 @@ function HomePage() {
               <p style={{ padding: "20px", color: "#d93025" }}>{fetchError}</p>
             ) : videos.length === 0 ? (
               <p style={{ padding: "20px" }}>
-                No videos yet. Click <strong>Create → Upload video</strong> to upload the first video!
+                No videos yet. Click <strong>Create → Upload video</strong> to
+                upload the first video!
               </p>
             ) : visibleVideos.length === 0 ? (
               <p style={{ padding: "20px" }}>
-                No videos found for &ldquo;{searchQuery}&rdquo;.
+                No videos found
+                {selectedCategory !== "All" ? ` in "${selectedCategory}"` : ""}
+                {searchQuery ? ` for "${searchQuery}"` : ""}.
               </p>
             ) : (
               visibleVideos.map((video, index) => (
