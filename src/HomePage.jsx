@@ -9,6 +9,7 @@ import VideoCard from "./components/VideoCard";
 import UploadModal from "./components/UploadModal";
 import VideoPlayerModal from "./components/VideoPlayerModal";
 import ChatBot from "./components/ChatBot";
+import { VideoGridSkeleton } from "./components/Skeletons";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
