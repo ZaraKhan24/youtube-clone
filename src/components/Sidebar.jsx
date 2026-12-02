@@ -32,27 +32,9 @@ const subscriptions = [
     unread: true,
   },
   {
-    name: "Shahveer Jafry",
+    name: "Mr Beast",
     image:
-      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS4xOf6c7fb4vNzl3BaCKdrHNowETpvnfpx8dDeC54fQ&s=10",
-    unread: true,
-  },
-  {
-    name: "T-Series",
-    image:
-      "https://wallpapers.com/images/hd/tseries-circle-vztvwmb8davobphn.jpg",
-    unread: false,
-  },
-  {
-    name: "Gaming Hub",
-    image:
-      "https://play-lh.googleusercontent.com/mp-K_gs-VCVvlF0bCnnvaUpCj7pIBynvqM8RKRLnuNidttVKEAV60f8Vcahzf7D_j-hhMTdkVWfPp995djcw",
-    unread: false,
-  },
-  {
-    name: "Cs-Go gaming",
-    image:
-      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRwIMDjJVXrJQ8pmLWvagEicjIf6TxRkRhDm929uBKSGAAzws2ODeQPgudh&s=10",
+      "https://yt3.ggpht.com/nxYrc_1_2f77DoBadyxMTmv7ZpRZapHR5jbuYe7PlPd5cIRJxtNNEYyOC0ZsxaDyJJzXrnJiuDE=s176-c-k-c0x00ffffff-no-rj-mo",
     unread: true,
   },
 ];
