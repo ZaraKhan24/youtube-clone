@@ -657,45 +657,52 @@
   }
 }
 
-/* Mobile */
+/* Small Mobile */
 
 @media (max-width: 650px) {
   .navbar {
-    padding: 0 10px;
-    gap: 8px;
+    padding: 0 8px;
+    gap: 6px;
   }
 
   .navbar-left {
-    gap: 8px;
+    gap: 6px;
   }
 
   .navbar-center {
     margin: 0;
     flex: 1 1 auto;
-    gap: 6px;
+    gap: 4px;
+    max-width: none;
   }
 
   .search-container {
     max-width: none;
-    height: 36px;
+    height: 34px;
+    border-radius: 20px;
   }
 
   .search-button {
-    width: 46px;
+    width: 40px;
   }
 
   .search-input {
     padding: 0 10px;
-    font-size: 14px;
+    font-size: 13px;
     min-width: 0;
   }
 
   .navbar-right {
-    gap: 6px;
+    gap: 4px;
   }
 
+  .youtube-logo,
   .youtube-logo-text {
-    font-size: 17px;
+    font-size: 16px;
+  }
+
+  .youtube-logo sup {
+    display: none;
   }
 
   .youtube-logo-icon {
@@ -710,14 +717,22 @@
   }
 
   .create-button {
-    padding: 7px;
+    padding: 6px;
+  }
+
+  .profile-avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
   }
 
   .homepage-body {
     display: block;
+    width: 100%;
   }
 
   .main-content {
+    width: 100%;
     padding: 0 12px 25px;
   }
 
@@ -774,7 +789,6 @@
   display: block;
 }
 
-/* Custom YouTube Control Bar */
 /* Custom YouTube Control Bar */
 .yt-controls-bar {
   position: absolute;
@@ -950,6 +964,7 @@
 .yt-switch-track.on .yt-switch-thumb {
   transform: translateX(18px);
 }
+
 .watch-no-video {
   width: 100%;
   height: 100%;
@@ -1633,12 +1648,34 @@
 }
 
 /* =====================================
-   MOBILE SIDEBAR FIX
+   MOBILE SIDEBAR FIX (<= 768px)
 ===================================== */
 
 @media (max-width: 768px) {
+  .homepage-body {
+    display: block;
+    width: 100%;
+  }
 
+  .main-content {
+    width: 100%;
+    padding: 0 12px 24px;
+  }
+
+  .videos-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  /* Sidebar hidden by default on mobile */
+  .sidebar,
+  .sidebar.expanded,
+  .sidebar.collapsed,
   .sidebar.mobile-sidebar {
+    display: none;
+  }
+
+  .sidebar.mobile-sidebar.mobile-open {
     display: block;
     position: fixed;
     top: 56px;
@@ -1652,18 +1689,12 @@
     overflow-y: auto;
     overflow-x: hidden;
     box-shadow: 2px 0 10px rgba(0, 0, 0, 0.15);
-    transform: translateX(-100%);
-    transition: transform 0.3s ease;
-  }
-
-  .sidebar.mobile-sidebar.mobile-open {
-    display: block;
     transform: translateX(0);
     pointer-events: auto;
   }
 
   .sidebar.mobile-sidebar.mobile-closed {
-    display: block;
+    display: none;
     transform: translateX(-100%);
     pointer-events: none;
   }
@@ -1710,5 +1741,4 @@
   .mobile-close-btn:hover {
     background: #f2f2f2;
   }
-
 }
