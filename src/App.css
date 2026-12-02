@@ -8,9 +8,17 @@
   box-sizing: border-box;
 }
 
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 .homepage {
   min-height: 100vh;
   width: 100%;
+  max-width: 100%;
   background: #ffffff;
   color: #0f0f0f;
 }
@@ -19,6 +27,7 @@
   display: flex;
   align-items: flex-start;
   width: 100%;
+  max-width: 100%;
   min-height: calc(100vh - 56px);
 }
 
@@ -29,6 +38,7 @@
 .navbar {
   height: 56px;
   width: 100%;
+  max-width: 100%;
   padding: 0 24px;
   display: flex;
   align-items: center;
@@ -356,6 +366,7 @@
 .main-content {
   flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
   padding: 0 24px 30px;
   overflow-x: clip;
   transition: padding 0.2s ease;
@@ -658,6 +669,8 @@
 
 @media (max-width: 768px) {
   .navbar {
+    width: 100%;
+    max-width: 100%;
     padding: 0 8px;
     gap: 6px;
     justify-content: space-between;
@@ -708,6 +721,7 @@
   .search-container {
     width: 100%;
     max-width: none;
+    min-width: 0;
     height: 32px;
     border-radius: 18px;
   }
@@ -755,10 +769,12 @@
   .homepage-body {
     display: block;
     width: 100%;
+    max-width: 100%;
   }
 
   .main-content {
     width: 100%;
+    max-width: 100%;
     padding: 0 12px 24px;
   }
 
@@ -869,7 +885,7 @@
 .watch-page {
   flex: 1 1 auto;
   min-width: 0;
-  max-width: 1750px;
+  max-width: min(1750px, 100%);
   margin: 0 auto;
   padding: 20px 24px 40px;
   display: grid;
@@ -1424,6 +1440,7 @@
 
 .search-results-main {
   padding-top: 12px;
+  max-width: 100%;
 }
 
 .search-filter-bar {
