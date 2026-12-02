@@ -1,6 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ThumbsUp, ThumbsDown, Share2 } from "lucide-react";
+import {
+  ThumbsUp,
+  ThumbsDown,
+  Share2,
+  Play,
+  Pause,
+  Volume2,
+  VolumeX,
+  Subtitles,
+  Settings,
+  RectangleHorizontal,
+  Maximize,
+} from "lucide-react";
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
 import ChatBot from "./ChatBot";
@@ -9,9 +21,22 @@ const API_BASE = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 
+function formatClock(sec) {
+  if (!Number.isFinite(sec) || sec < 0) return "0:00";
+  const total = Math.floor(sec);
+  const hrs = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${mins}:${pad(secs)}`;
+}
+
 export default function WatchPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+
+  const videoRef = useRef(null);
+  const playerBoxRef = useRef(null);
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [video, setVideo] = useState(null);
@@ -19,8 +44,18 @@ export default function WatchPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // "none" | "like" | "dislike"
-  const [reaction, setReaction] = useState("none");
+  // Player controls state
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [volume, setVolume] = useState(1);
+  const [isMuted, setIsMuted] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [ccEnabled, setCcEnabled] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [theaterMode, setTheaterMode] = useState(false);
+
+  // Social & UI state
+  const [reaction, setReaction] = useState("none"); // "none" | "like" | "dislike"
   const [likeCount, setLikeCount] = useState(0);
   const [subscribed, setSubscribed] = useState(false);
   const [showFullDesc, setShowFullDesc] = useState(false);
@@ -31,6 +66,9 @@ export default function WatchPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
     setShowFullDesc(false);
     setReaction("none");
+    setCurrentTime(0);
+    setDuration(0);
+    setIsPlaying(false);
 
     async function loadWatchData() {
       setLoading(true);
@@ -67,6 +105,65 @@ export default function WatchPage() {
 
     if (id) loadWatchData();
   }, [id]);
+
+  const togglePlay = () => {
+    const el = videoRef.current;
+    if (!el) return;
+    if (el.paused) {
+      el.play().catch(() => {});
+    } else {
+      el.pause();
+    }
+  };
+
+  const toggleMute = () => {
+    const el = videoRef.current;
+    if (!el) return;
+    const nextMuted = !isMuted;
+    el.muted = nextMuted;
+    setIsMuted(nextMuted);
+    if (!nextMuted && volume === 0) {
+      el.volume = 0.7;
+      setVolume(0.7);
+    }
+  };
+
+  const handleVolumeChange = (e) => {
+    const nextVol = Number(e.target.value);
+    setVolume(nextVol);
+    if (videoRef.current) {
+      videoRef.current.volume = nextVol;
+      videoRef.current.muted = nextVol === 0;
+    }
+    setIsMuted(nextVol === 0);
+  };
+
+  const handleSeek = (e) => {
+    const nextTime = Number(e.target.value);
+    setCurrentTime(nextTime);
+    if (videoRef.current) {
+      videoRef.current.currentTime = nextTime;
+    }
+  };
+
+  const cyclePlaybackRate = () => {
+    const rates = [1, 1.25, 1.5, 2, 0.75];
+    const nextRate = rates[(rates.indexOf(playbackRate) + 1) % rates.length];
+    setPlaybackRate(nextRate);
+    if (videoRef.current) {
+      videoRef.current.playbackRate = nextRate;
+    }
+  };
+
+  const handleFullscreen = () => {
+    const target = playerBoxRef.current || videoRef.current;
+    if (!target) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    } else {
+      target.requestFullscreen?.().catch(() => {});
+    }
+  };
 
   const handleLikeClick = () => {
     setReaction((prev) => {
@@ -151,16 +248,131 @@ export default function WatchPage() {
             </button>
           </div>
         ) : (
-          <div className="watch-page">
+          <div className={`watch-page ${theaterMode ? "theater" : ""}`}>
             <div className="watch-main">
-              <div className="watch-player-box">
+              <div ref={playerBoxRef} className="watch-player-box">
                 {videoSrc ? (
-                  <video
-                    src={videoSrc}
-                    controls
-                    autoPlay
-                    className="watch-video-element"
-                  />
+                  <>
+                    <video
+                      ref={videoRef}
+                      src={videoSrc}
+                      autoPlay
+                      playsInline
+                      onClick={togglePlay}
+                      onPlay={() => setIsPlaying(true)}
+                      onPause={() => setIsPlaying(false)}
+                      onLoadedMetadata={() =>
+                        setDuration(videoRef.current?.duration || 0)
+                      }
+                      onTimeUpdate={() =>
+                        setCurrentTime(videoRef.current?.currentTime || 0)
+                      }
+                      className="watch-video-element"
+                    />
+
+                    {/* Custom YouTube Control Bar */}
+                    <div
+                      className="yt-controls-bar"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="range"
+                        min={0}
+                        max={duration || 100}
+                        step={0.1}
+                        value={currentTime}
+                        onChange={handleSeek}
+                        className="yt-seek-bar"
+                        aria-label="Seek video"
+                      />
+
+                      <div className="yt-controls-row">
+                        {/* Left: Play + Volume + Time */}
+                        <div className="yt-controls-left">
+                          <button
+                            type="button"
+                            className="yt-ctrl-btn"
+                            onClick={togglePlay}
+                            aria-label={isPlaying ? "Pause" : "Play"}
+                          >
+                            {isPlaying ? <Pause size={20} /> : <Play size={20} />}
+                          </button>
+
+                          <div className="yt-volume-wrap">
+                            <button
+                              type="button"
+                              className="yt-ctrl-btn"
+                              onClick={toggleMute}
+                              aria-label={isMuted ? "Unmute" : "Mute"}
+                            >
+                              {isMuted || volume === 0 ? (
+                                <VolumeX size={20} />
+                              ) : (
+                                <Volume2 size={20} />
+                              )}
+                            </button>
+                            <input
+                              type="range"
+                              min={0}
+                              max={1}
+                              step={0.05}
+                              value={isMuted ? 0 : volume}
+                              onChange={handleVolumeChange}
+                              className="yt-volume-slider"
+                              aria-label="Volume"
+                            />
+                          </div>
+
+                          <span className="yt-time-label">
+                            {formatClock(currentTime)} / {formatClock(duration)}
+                          </span>
+                        </div>
+
+                        {/* Right: CC + Speed + Theater + Fullscreen */}
+                        <div className="yt-controls-right">
+                          <button
+                            type="button"
+                            className={`yt-ctrl-btn ${ccEnabled ? "active-icon" : ""}`}
+                            onClick={() => setCcEnabled((c) => !c)}
+                            title="Subtitles/CC"
+                            aria-label="Subtitles"
+                          >
+                            <Subtitles size={20} />
+                          </button>
+
+                          <button
+                            type="button"
+                            className="yt-ctrl-btn yt-speed-btn"
+                            onClick={cyclePlaybackRate}
+                            title="Playback speed"
+                          >
+                            <Settings size={18} />
+                            <span>{playbackRate}x</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className={`yt-ctrl-btn ${theaterMode ? "active-icon" : ""}`}
+                            onClick={() => setTheaterMode((t) => !t)}
+                            title="Theater mode"
+                            aria-label="Theater mode"
+                          >
+                            <RectangleHorizontal size={20} />
+                          </button>
+
+                          <button
+                            type="button"
+                            className="yt-ctrl-btn"
+                            onClick={handleFullscreen}
+                            title="Fullscreen"
+                            aria-label="Fullscreen"
+                          >
+                            <Maximize size={19} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </>
                 ) : (
                   <div className="watch-no-video">
                     Video stream URL not available
@@ -188,7 +400,6 @@ export default function WatchPage() {
                 </div>
 
                 <div className="watch-actions">
-                  {/* Combined Like / Dislike Pill (YouTube style) */}
                   <div className="watch-like-group">
                     <button
                       type="button"
@@ -295,6 +506,9 @@ export default function WatchPage() {
                           <div className="watch-rec-title">{item.title}</div>
                           <div className="watch-rec-channel">
                             {item.channelName || "Creator"}
+                          </div>
+                          <div className="watch-rec-meta">
+                            {item.views ?? 0} views
                           </div>
                         </div>
                       </div>
