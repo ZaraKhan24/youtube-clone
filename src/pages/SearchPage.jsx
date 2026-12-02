@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { SlidersHorizontal } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import ChatBot from "../components/ChatBot";
@@ -8,6 +9,24 @@ import { VideoGridSkeleton } from "../components/Skeletons";
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
+
+const SEARCH_FILTERS = [
+  "All",
+  "Shorts",
+  "Unwatched",
+  "Videos",
+  "Recently uploaded",
+  "Live",
+];
+
+function parseDurationToSeconds(durationStr) {
+  if (!durationStr || typeof durationStr !== "string") return null;
+  const parts = durationStr.split(":").map(Number);
+  if (parts.some((n) => Number.isNaN(n))) return null;
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  return null;
+}
 
 function formatTimeAgo(dateInput) {
   if (!dateInput) return "just now";
@@ -44,6 +63,8 @@ export default function SearchPage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth > 768 : true
   );
+  const [activeFilter, setActiveFilter] = useState("All");
+  const [showFilterHint, setShowFilterHint] = useState(false);
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -93,29 +114,52 @@ export default function SearchPage() {
   }, [query]);
 
   const lowerQuery = query.toLowerCase();
-  const filteredVideos = lowerQuery
-    ? videos.filter((vid) => {
-        const title = (vid.title || "").toLowerCase();
-        const channel = (vid.channelName || "").toLowerCase();
-        const desc = (vid.description || "").toLowerCase();
-        return (
-          title.includes(lowerQuery) ||
-          channel.includes(lowerQuery) ||
-          desc.includes(lowerQuery)
-        );
-      })
-    : videos;
 
-  // Selecting a search suggestion opens the Search Results page (not direct video)
+  const filteredVideos = videos
+    .filter((vid) => {
+      if (!lowerQuery) return true;
+      const title = (vid.title || "").toLowerCase();
+      const channel = (vid.channelName || "").toLowerCase();
+      const desc = (vid.description || "").toLowerCase();
+      return (
+        title.includes(lowerQuery) ||
+        channel.includes(lowerQuery) ||
+        desc.includes(lowerQuery)
+      );
+    })
+    .filter((vid) => {
+      if (activeFilter === "All") return true;
+      if (activeFilter === "Live") return Boolean(vid.isLive);
+      if (activeFilter === "Shorts") {
+        const secs = parseDurationToSeconds(vid.duration);
+        return secs !== null && secs <= 60;
+      }
+      if (activeFilter === "Unwatched") {
+        return Number(vid.views ?? 0) === 0;
+      }
+      if (activeFilter === "Recently uploaded") {
+        if (!vid.createdAt) return true;
+        const ageMs = Date.now() - new Date(vid.createdAt).getTime();
+        return Number.isFinite(ageMs) && ageMs <= 7 * 24 * 60 * 60 * 1000;
+      }
+      if (activeFilter === "Videos") {
+        return !vid.isLive;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (activeFilter === "Recently uploaded") {
+        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+      }
+      return 0;
+    });
+
   const handleSelectSuggestion = (selected) => {
     const term =
-      typeof selected === "string"
-        ? selected
-        : selected?.title || query;
+      typeof selected === "string" ? selected : selected?.title || query;
     navigate(`/results?search_query=${encodeURIComponent(term.trim())}`);
   };
 
-  // Clicking a video card on Search Page opens the Watch Page
   const handleOpenWatch = (video) => {
     const vidId = video?._id || video?.id;
     if (vidId) {
@@ -145,6 +189,48 @@ export default function SearchPage() {
         />
 
         <main className="main-content search-results-main">
+          {/* YouTube-Style Search Filter Bar */}
+          <div className="search-filter-bar">
+            <div className="search-filter-chips">
+              {SEARCH_FILTERS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  className={`search-filter-chip ${
+                    activeFilter === chip ? "active" : ""
+                  }`}
+                  onClick={() => setActiveFilter(chip)}
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className="search-filters-btn"
+              onClick={() => setShowFilterHint((prev) => !prev)}
+            >
+              <span>Filters</span>
+              <SlidersHorizontal size={15} />
+            </button>
+          </div>
+
+          {showFilterHint && (
+            <div className="search-filter-note">
+              Active filter: <strong>{activeFilter}</strong>
+              {activeFilter !== "All" && (
+                <button
+                  type="button"
+                  className="search-filter-reset"
+                  onClick={() => setActiveFilter("All")}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          )}
+
           {loading ? (
             <section className="videos-grid">
               <VideoGridSkeleton count={6} />
@@ -156,14 +242,21 @@ export default function SearchPage() {
           ) : filteredVideos.length === 0 ? (
             <div className="search-empty-msg">
               <p>
-                No videos found for &ldquo;{query}&rdquo;.
+                No videos found for &ldquo;{query}&rdquo;
+                {activeFilter !== "All" ? ` in ${activeFilter}` : ""}.
               </p>
               <button
                 type="button"
                 className="watch-sub-btn"
-                onClick={() => navigate("/")}
+                onClick={() => {
+                  if (activeFilter !== "All") {
+                    setActiveFilter("All");
+                  } else {
+                    navigate("/");
+                  }
+                }}
               >
-                Back to Home
+                {activeFilter !== "All" ? "Show All Results" : "Back to Home"}
               </button>
             </div>
           ) : (
@@ -171,10 +264,13 @@ export default function SearchPage() {
               {filteredVideos.map((video) => {
                 const vidId = video._id || video.id;
                 const channelName = video.channelName || "Creator";
-                const initial = channelName.trim().charAt(0).toUpperCase() || "C";
+                const initial =
+                  channelName.trim().charAt(0).toUpperCase() || "C";
                 const timeAgo =
                   video.uploadedAt ||
-                  (video.createdAt ? formatTimeAgo(video.createdAt) : "just now");
+                  (video.createdAt
+                    ? formatTimeAgo(video.createdAt)
+                    : "just now");
 
                 return (
                   <article
