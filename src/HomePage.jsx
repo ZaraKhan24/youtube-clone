@@ -68,6 +68,21 @@ function HomePage() {
     }
   };
 
+  const handleSearchChange = (q) => {
+    setSearchQuery(q);
+  };
+
+  const handleSelectSuggestion = (selected) => {
+    const term =
+      typeof selected === "string"
+        ? selected
+        : selected?.title || searchQuery;
+    const trimmed = (term || "").trim();
+    if (trimmed) {
+      navigate(`/results?search_query=${encodeURIComponent(trimmed)}`);
+    }
+  };
+
   // Fetch live videos from MongoDB backend
   const fetchVideos = useCallback(async () => {
     try {
@@ -157,8 +172,8 @@ function HomePage() {
         onMenuClick={handleMenuClick}
         onOpenUploadModal={() => setIsUploadOpen(true)}
         allVideos={videos}
-        onSearchQueryChange={setSearchQuery}
-        onSelectSuggestion={handleSelectVideo}
+        onSearchQueryChange={handleSearchChange}
+        onSelectSuggestion={handleSelectSuggestion}
       />
 
       <div className="homepage-body">
