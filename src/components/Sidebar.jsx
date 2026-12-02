@@ -26,15 +26,15 @@ import {
 
 const subscriptions = [
   {
-    name: "Beta Squad",
+    name: "Zara",
     image:
-      "https://yt3.googleusercontent.com/ytc/AIdro_keJoAmv1MrHOIplkYaZok_WuOdiHDTBv8Gv4xlmnOrLzk=s900-c-k-c0x00ffffff-no-rj",
+      "https://t4.ftcdn.net/jpg/00/89/37/17/360_F_89371738_xF6Hyh4C8uEVLq6naDNhPwEE77Jl18lp.jpg",
     unread: true,
   },
   {
-    name: "Mr Beast",
+    name: "Test",
     image:
-      "https://yt3.ggpht.com/nxYrc_1_2f77DoBadyxMTmv7ZpRZapHR5jbuYe7PlPd5cIRJxtNNEYyOC0ZsxaDyJJzXrnJiuDE=s176-c-k-c0x00ffffff-no-rj-mo",
+      "https://mir-s3-cdn-cf.behance.net/project_modules/fs/c03556114755609.60410e3d8d4c8.jpg",
     unread: true,
   },
 ];
