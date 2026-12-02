@@ -50,6 +50,7 @@ export default function WatchPage() {
   const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [autoplayEnabled, setAutoplayEnabled] = useState(true);
   const [ccEnabled, setCcEnabled] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [theaterMode, setTheaterMode] = useState(false);
@@ -210,6 +211,7 @@ export default function WatchPage() {
   );
   const videoSrc = video?.videoUrl || video?.url || video?.fileUrl || "";
   const channelName = video?.channelName || "Creator";
+  const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
     <div className="homepage">
@@ -256,7 +258,7 @@ export default function WatchPage() {
                     <video
                       ref={videoRef}
                       src={videoSrc}
-                      autoPlay
+                      autoPlay={autoplayEnabled}
                       playsInline
                       onClick={togglePlay}
                       onPlay={() => setIsPlaying(true)}
@@ -267,48 +269,67 @@ export default function WatchPage() {
                       onTimeUpdate={() =>
                         setCurrentTime(videoRef.current?.currentTime || 0)
                       }
+                      onEnded={() => {
+                        if (autoplayEnabled && recommendations.length > 0) {
+                          const nextId =
+                            recommendations[0]._id || recommendations[0].id;
+                          if (nextId) navigate(`/watch/${nextId}`);
+                        }
+                      }}
                       className="watch-video-element"
                     />
 
-                    {/* Custom YouTube Control Bar */}
+                    {/* Clean YouTube-Style Control Bar */}
                     <div
                       className="yt-controls-bar"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <input
-                        type="range"
-                        min={0}
-                        max={duration || 100}
-                        step={0.1}
-                        value={currentTime}
-                        onChange={handleSeek}
-                        className="yt-seek-bar"
-                        aria-label="Seek video"
-                      />
+                      <div className="yt-progress-track">
+                        <div
+                          className="yt-progress-fill"
+                          style={{ width: `${progressPercent}%` }}
+                        />
+                        <input
+                          type="range"
+                          min={0}
+                          max={duration || 100}
+                          step={0.1}
+                          value={currentTime}
+                          onChange={handleSeek}
+                          className="yt-seek-input"
+                          aria-label="Seek video"
+                        />
+                      </div>
 
                       <div className="yt-controls-row">
-                        {/* Left: Play + Volume + Time */}
+                        {/* Left: Play/Pause + Volume + Time */}
                         <div className="yt-controls-left">
                           <button
                             type="button"
-                            className="yt-ctrl-btn"
+                            className="yt-icon-btn"
                             onClick={togglePlay}
                             aria-label={isPlaying ? "Pause" : "Play"}
+                            title={isPlaying ? "Pause (k)" : "Play (k)"}
                           >
-                            {isPlaying ? <Pause size={20} /> : <Play size={20} />}
+                            {isPlaying ? (
+                              <Pause size={21} fill="currentColor" strokeWidth={1.8} />
+                            ) : (
+                              <Play size={21} fill="currentColor" strokeWidth={1.8} />
+                            )}
                           </button>
 
                           <div className="yt-volume-wrap">
                             <button
                               type="button"
-                              className="yt-ctrl-btn"
+                              className="yt-icon-btn"
                               onClick={toggleMute}
                               aria-label={isMuted ? "Unmute" : "Mute"}
+                              title={isMuted ? "Unmute (m)" : "Mute (m)"}
                             >
                               {isMuted || volume === 0 ? (
-                                <VolumeX size={20} />
+                                <VolumeX size={21} strokeWidth={1.8} />
                               ) : (
-                                <Volume2 size={20} />
+                                <Volume2 size={21} strokeWidth={1.8} />
                               )}
                             </button>
                             <input
@@ -323,51 +344,77 @@ export default function WatchPage() {
                             />
                           </div>
 
-                          <span className="yt-time-label">
+                          <span className="yt-time-text">
                             {formatClock(currentTime)} / {formatClock(duration)}
                           </span>
                         </div>
 
-                        {/* Right: CC + Speed + Theater + Fullscreen */}
+                        {/* Right: Autoplay Switch + CC + Settings + Theater + Fullscreen */}
                         <div className="yt-controls-right">
                           <button
                             type="button"
-                            className={`yt-ctrl-btn ${ccEnabled ? "active-icon" : ""}`}
+                            className="yt-autoplay-toggle"
+                            onClick={() => setAutoplayEnabled((a) => !a)}
+                            title="Autoplay is on/off"
+                            aria-label="Toggle autoplay"
+                            aria-pressed={autoplayEnabled}
+                          >
+                            <span
+                              className={`yt-switch-track ${
+                                autoplayEnabled ? "on" : ""
+                              }`}
+                            >
+                              <span className="yt-switch-thumb">
+                                {autoplayEnabled ? (
+                                  <Play size={9} fill="#0f0f0f" color="#0f0f0f" />
+                                ) : (
+                                  <Pause size={9} fill="#0f0f0f" color="#0f0f0f" />
+                                )}
+                              </span>
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className={`yt-icon-btn ${ccEnabled ? "is-active" : ""}`}
                             onClick={() => setCcEnabled((c) => !c)}
-                            title="Subtitles/CC"
+                            title="Subtitles/closed captions (c)"
                             aria-label="Subtitles"
                           >
-                            <Subtitles size={20} />
+                            <Subtitles size={21} strokeWidth={1.8} />
                           </button>
 
                           <button
                             type="button"
-                            className="yt-ctrl-btn yt-speed-btn"
+                            className="yt-icon-btn yt-settings-btn"
                             onClick={cyclePlaybackRate}
-                            title="Playback speed"
+                            title={`Playback speed (${playbackRate}x)`}
+                            aria-label="Settings"
                           >
-                            <Settings size={18} />
-                            <span>{playbackRate}x</span>
+                            <Settings size={20} strokeWidth={1.8} />
+                            {playbackRate !== 1 && (
+                              <span className="yt-speed-badge">{playbackRate}x</span>
+                            )}
                           </button>
 
                           <button
                             type="button"
-                            className={`yt-ctrl-btn ${theaterMode ? "active-icon" : ""}`}
+                            className={`yt-icon-btn ${theaterMode ? "is-active" : ""}`}
                             onClick={() => setTheaterMode((t) => !t)}
-                            title="Theater mode"
+                            title="Theater mode (t)"
                             aria-label="Theater mode"
                           >
-                            <RectangleHorizontal size={20} />
+                            <RectangleHorizontal size={21} strokeWidth={1.8} />
                           </button>
 
                           <button
                             type="button"
-                            className="yt-ctrl-btn"
+                            className="yt-icon-btn"
                             onClick={handleFullscreen}
-                            title="Fullscreen"
+                            title="Full screen (f)"
                             aria-label="Fullscreen"
                           >
-                            <Maximize size={19} />
+                            <Maximize size={20} strokeWidth={1.8} />
                           </button>
                         </div>
                       </div>
