@@ -1,8 +1,7 @@
-//Category.jsx
-import React, { useState } from "react";
+import React, { useRef } from "react";
 import { ChevronRight } from "lucide-react";
 
-const categories = [
+const CATEGORIES = [
   "All",
   "Test",
   "Nature",
@@ -11,36 +10,43 @@ const categories = [
   "Recently uploaded",
 ];
 
-function CategoryBar() {
+function CategoryBar({
+  selectedCategory = "All",
+  onSelectCategory = () => {},
+}) {
+  const listRef = useRef(null);
 
-  const [activeCategory, setActiveCategory] = useState("All");
+  const handleScrollNext = () => {
+    if (listRef.current) {
+      listRef.current.scrollBy({ left: 200, behavior: "smooth" });
+    }
+  };
 
   return (
     <div className="category-wrapper">
-
-      <div className="category-list">
-
-        {categories.map((category) => (
+      <div className="category-list" ref={listRef}>
+        {CATEGORIES.map((category) => (
           <button
             key={category}
+            type="button"
             className={`category-button ${
-              activeCategory === category ? "selected" : ""
+              selectedCategory === category ? "selected" : ""
             }`}
-            onClick={() => setActiveCategory(category)}
+            onClick={() => onSelectCategory(category)}
           >
             {category}
           </button>
         ))}
-
       </div>
 
       <button
+        type="button"
         className="category-next"
         aria-label="Next categories"
+        onClick={handleScrollNext}
       >
         <ChevronRight size={22} />
       </button>
-
     </div>
   );
 }
