@@ -16,6 +16,7 @@ import {
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
 import ChatBot from "./ChatBot";
+import { WatchPageSkeleton } from "./Skeletons";
 
 const API_BASE = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
