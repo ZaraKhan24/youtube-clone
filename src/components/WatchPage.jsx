@@ -212,7 +212,8 @@ export default function WatchPage() {
   );
   const videoSrc = video?.videoUrl || video?.url || video?.fileUrl || "";
   const channelName = video?.channelName || "Creator";
-  const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  const progressPercent =
+    duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
     <div className="homepage">
@@ -238,7 +239,7 @@ export default function WatchPage() {
         )}
 
         {loading ? (
-          <div className="watch-status">Loading video...</div>
+          <WatchPageSkeleton />
         ) : error || !video ? (
           <div className="watch-status">
             <p>{error || "Video not found"}</p>
@@ -280,7 +281,6 @@ export default function WatchPage() {
                       className="watch-video-element"
                     />
 
-                    {/* Clean YouTube-Style Control Bar */}
                     <div
                       className="yt-controls-bar"
                       onClick={(e) => e.stopPropagation()}
@@ -303,7 +303,6 @@ export default function WatchPage() {
                       </div>
 
                       <div className="yt-controls-row">
-                        {/* Left: Play/Pause + Volume + Time */}
                         <div className="yt-controls-left">
                           <button
                             type="button"
@@ -350,7 +349,6 @@ export default function WatchPage() {
                           </span>
                         </div>
 
-                        {/* Right: Autoplay Switch + CC + Settings + Theater + Fullscreen */}
                         <div className="yt-controls-right">
                           <button
                             type="button"
