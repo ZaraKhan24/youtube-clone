@@ -97,10 +97,35 @@ function Navbar({
     return () => clearTimeout(timer);
   }, [searchQuery, allVideos, onSearchQueryChange]);
 
-  const handleSuggestionClick = (video) => {
-    setSearchQuery(video.title || "");
+  const triggerSearchTerm = (rawTerm) => {
+    const trimmed = (rawTerm || "").trim();
+    if (!trimmed) return;
+
     setIsSearchFocused(false);
-    onSelectSuggestion?.(video);
+    setShowCreateMenu(false);
+    setShowProfileMenu(false);
+
+    if (onSelectSuggestion) {
+      onSelectSuggestion(trimmed);
+    } else {
+      navigate(`/results?search_query=${encodeURIComponent(trimmed)}`);
+    }
+  };
+
+  const handleSuggestionClick = (video) => {
+    const chosenTitle = video?.title || "";
+    setSearchQuery(chosenTitle);
+    setIsSearchFocused(false);
+    setShowCreateMenu(false);
+    setShowProfileMenu(false);
+
+    if (onSelectSuggestion) {
+      onSelectSuggestion(video);
+    } else if (chosenTitle.trim()) {
+      navigate(
+        `/results?search_query=${encodeURIComponent(chosenTitle.trim())}`
+      );
+    }
   };
 
   const handleUpload = () => {
@@ -134,8 +159,8 @@ function Navbar({
   };
 
   const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    setIsSearchFocused(true);
+    if (e) e.preventDefault();
+    triggerSearchTerm(searchQuery);
   };
 
   const menuItemStyle = {
@@ -214,6 +239,12 @@ function Navbar({
               onChange={(e) => {
                 setSearchQuery(e.target.value);
                 setIsSearchFocused(true);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  triggerSearchTerm(searchQuery);
+                }
               }}
             />
 
