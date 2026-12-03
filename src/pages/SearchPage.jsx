@@ -157,7 +157,10 @@ export default function SearchPage() {
   const handleSelectSuggestion = (selected) => {
     const term =
       typeof selected === "string" ? selected : selected?.title || query;
-    navigate(`/results?search_query=${encodeURIComponent(term.trim())}`);
+    const trimmed = (term || "").trim();
+    if (trimmed) {
+      navigate(`/results?search_query=${encodeURIComponent(trimmed)}`);
+    }
   };
 
   const handleOpenWatch = (video) => {
@@ -173,12 +176,7 @@ export default function SearchPage() {
         onMenuClick={() => setIsSidebarOpen((prev) => !prev)}
         onOpenUploadModal={() => navigate("/")}
         allVideos={videos}
-        onSearchQueryChange={(q) => {
-          const trimmed = q.trim();
-          if (trimmed && trimmed.toLowerCase() !== lowerQuery) {
-            navigate(`/results?search_query=${encodeURIComponent(trimmed)}`);
-          }
-        }}
+        onSearchQueryChange={() => {}}
         onSelectSuggestion={handleSelectSuggestion}
       />
 
