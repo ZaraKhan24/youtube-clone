@@ -4,7 +4,7 @@ import { SlidersHorizontal } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import ChatBot from "../components/ChatBot";
-import { VideoGridSkeleton } from "../components/Skeletons";
+import { SearchResultsSkeleton } from "../components/Skeletons";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
@@ -61,7 +61,7 @@ export default function SearchPage() {
   const query = (searchParams.get("search_query") || "").trim();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
-    typeof window !== "undefined" ? window.innerWidth > 768 : true
+    typeof window !== "undefined" ? window.innerWidth > 768 : false
   );
   const [activeFilter, setActiveFilter] = useState("All");
   const [showFilterHint, setShowFilterHint] = useState(false);
@@ -232,9 +232,7 @@ export default function SearchPage() {
           )}
 
           {loading ? (
-            <section className="videos-grid">
-              <VideoGridSkeleton count={6} />
-            </section>
+            <SearchResultsSkeleton count={5} />
           ) : error ? (
             <p className="search-empty-msg" style={{ color: "#d93025" }}>
               {error}
