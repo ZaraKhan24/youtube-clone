@@ -184,7 +184,7 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo }) {
     padding: "8px 12px",
     border: "none",
     backgroundColor: "transparent",
-    color: "#f1f1f1",
+    color: "#0f0f0f",
     fontSize: "13px",
     fontWeight: 400,
     lineHeight: 1.25,
@@ -384,7 +384,7 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo }) {
           </p>
         </div>
 
-        {/* Compact 3-Dot Menu */}
+        {/* Compact White 3-Dot Menu */}
         <div
           ref={menuContainerRef}
           style={{ position: "relative", flexShrink: 0 }}
@@ -419,11 +419,11 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo }) {
                 top: "calc(100% + 4px)",
                 right: 0,
                 width: "168px",
-                backgroundColor: "#212121",
+                backgroundColor: "#ffffff",
                 borderRadius: "10px",
                 padding: "6px 0",
-                boxShadow: "0 4px 16px rgba(0, 0, 0, 0.28)",
-                border: "1px solid rgba(255, 255, 255, 0.08)",
+                boxShadow: "0 4px 16px rgba(0, 0, 0, 0.14)",
+                border: "1px solid #e5e5e5",
                 zIndex: 950,
               }}
             >
@@ -431,15 +431,14 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo }) {
                 type="button"
                 style={optionStyle}
                 onMouseEnter={(e) =>
-                  (e.currentTarget.style.backgroundColor =
-                    "rgba(255, 255, 255, 0.08)")
+                  (e.currentTarget.style.backgroundColor = "#f2f2f2")
                 }
                 onMouseLeave={(e) =>
                   (e.currentTarget.style.backgroundColor = "transparent")
                 }
                 onClick={() => setMenuOpen(false)}
               >
-                <ListPlus size={16} />
+                <ListPlus size={16} color="#0f0f0f" />
                 <span>Add to queue</span>
               </button>
 
@@ -447,15 +446,14 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo }) {
                 type="button"
                 style={optionStyle}
                 onMouseEnter={(e) =>
-                  (e.currentTarget.style.backgroundColor =
-                    "rgba(255, 255, 255, 0.08)")
+                  (e.currentTarget.style.backgroundColor = "#f2f2f2")
                 }
                 onMouseLeave={(e) =>
                   (e.currentTarget.style.backgroundColor = "transparent")
                 }
                 onClick={() => setMenuOpen(false)}
               >
-                <Bookmark size={16} />
+                <Bookmark size={16} color="#0f0f0f" />
                 <span>Save to playlist</span>
               </button>
 
@@ -463,15 +461,14 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo }) {
                 type="button"
                 style={optionStyle}
                 onMouseEnter={(e) =>
-                  (e.currentTarget.style.backgroundColor =
-                    "rgba(255, 255, 255, 0.08)")
+                  (e.currentTarget.style.backgroundColor = "#f2f2f2")
                 }
                 onMouseLeave={(e) =>
                   (e.currentTarget.style.backgroundColor = "transparent")
                 }
                 onClick={handleDownload}
               >
-                <Download size={16} />
+                <Download size={16} color="#0f0f0f" />
                 <span>Download</span>
               </button>
 
@@ -479,15 +476,14 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo }) {
                 type="button"
                 style={optionStyle}
                 onMouseEnter={(e) =>
-                  (e.currentTarget.style.backgroundColor =
-                    "rgba(255, 255, 255, 0.08)")
+                  (e.currentTarget.style.backgroundColor = "#f2f2f2")
                 }
                 onMouseLeave={(e) =>
                   (e.currentTarget.style.backgroundColor = "transparent")
                 }
                 onClick={handleShare}
               >
-                <Share2 size={16} />
+                <Share2 size={16} color="#0f0f0f" />
                 <span>Share</span>
               </button>
 
@@ -496,7 +492,7 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo }) {
                   <div
                     style={{
                       height: "1px",
-                      backgroundColor: "rgba(255, 255, 255, 0.1)",
+                      backgroundColor: "#ececec",
                       margin: "4px 0",
                     }}
                   />
@@ -505,18 +501,17 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo }) {
                     disabled={deleting}
                     style={{
                       ...optionStyle,
-                      color: "#ff6b6b",
+                      color: "#c62828",
                     }}
                     onMouseEnter={(e) =>
-                      (e.currentTarget.style.backgroundColor =
-                        "rgba(255, 107, 107, 0.12)")
+                      (e.currentTarget.style.backgroundColor = "#fdecea")
                     }
                     onMouseLeave={(e) =>
                       (e.currentTarget.style.backgroundColor = "transparent")
                     }
                     onClick={handleDeleteClick}
                   >
-                    <Trash2 size={16} color="#ff6b6b" />
+                    <Trash2 size={16} color="#c62828" />
                     <span>{deleting ? "Deleting..." : "Delete"}</span>
                   </button>
                 </>
