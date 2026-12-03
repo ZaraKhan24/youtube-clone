@@ -1725,6 +1725,90 @@ body,
   width: 40%;
 }
 
+/* Search Page Vertical Row Skeleton */
+.skeleton-search-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 6px;
+}
+
+.skeleton-search-thumb {
+  width: 340px;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.skeleton-search-details {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+  display: flex;
+  flex-direction: column;
+}
+
+.skeleton-search-title {
+  height: 20px;
+  width: 72%;
+  margin-bottom: 10px;
+}
+
+.skeleton-search-meta {
+  height: 14px;
+  width: 34%;
+  margin-bottom: 12px;
+}
+
+.skeleton-search-channel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.skeleton-search-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.skeleton-search-channel-name {
+  height: 14px;
+  width: 24%;
+}
+
+.skeleton-search-desc {
+  height: 13px;
+  width: 85%;
+  margin-bottom: 7px;
+}
+
+.skeleton-search-desc.short {
+  width: 60%;
+  margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+  .skeleton-search-row {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .skeleton-search-thumb {
+    width: 100%;
+  }
+
+  .skeleton-search-title {
+    width: 88%;
+  }
+
+  .skeleton-search-desc {
+    width: 95%;
+  }
+}
+
 .skeleton-watch-player {
   width: 100%;
   aspect-ratio: 16 / 9;
