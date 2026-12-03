@@ -4,13 +4,9 @@ import {
   BadgeCheck,
   Play,
   ListPlus,
-  Clock,
   Bookmark,
   Download,
   Share2,
-  Ban,
-  MinusCircle,
-  Flag,
   Trash2,
 } from "lucide-react";
 
@@ -33,7 +29,10 @@ function formatTimeAgo(dateInput) {
   const date = new Date(dateInput);
   if (Number.isNaN(date.getTime())) return String(dateInput);
 
-  const diffSeconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  const diffSeconds = Math.max(
+    0,
+    Math.floor((Date.now() - date.getTime()) / 1000)
+  );
   if (diffSeconds < 60) return "just now";
 
   const diffMinutes = Math.floor(diffSeconds / 60);
@@ -60,7 +59,7 @@ function getCurrentUserFromStorage() {
   }
 }
 
-function VideoCard({ video, onSelectVideo, onDeleteVideo, onHideVideo }) {
+function VideoCard({ video, onSelectVideo, onDeleteVideo }) {
   const [imgError, setImgError] = useState(false);
   const [autoDuration, setAutoDuration] = useState(video.duration || "");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -83,7 +82,9 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo, onHideVideo }) {
     video.userId;
 
   const isOwner = Boolean(
-    currentUserId && videoOwnerId && String(currentUserId) === String(videoOwnerId)
+    currentUserId &&
+      videoOwnerId &&
+      String(currentUserId) === String(videoOwnerId)
   );
 
   useEffect(() => {
@@ -112,7 +113,10 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo, onHideVideo }) {
   useEffect(() => {
     if (!menuOpen) return;
     const handleOutsideClick = (e) => {
-      if (menuContainerRef.current && !menuContainerRef.current.contains(e.target)) {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(e.target)
+      ) {
         setMenuOpen(false);
       }
     };
@@ -150,7 +154,9 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo, onHideVideo }) {
 
   const handleDeleteClick = async () => {
     if (!videoId || deleting || !isOwner) return;
-    const confirmed = window.confirm(`Are you sure you want to delete "${video.title}"?`);
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${video.title}"?`
+    );
     if (!confirmed) return;
 
     try {
@@ -167,19 +173,21 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo, onHideVideo }) {
   };
 
   const displayTimeAgo =
-    video.uploadedAt || (video.createdAt ? formatTimeAgo(video.createdAt) : "just now");
+    video.uploadedAt ||
+    (video.createdAt ? formatTimeAgo(video.createdAt) : "just now");
 
   const optionStyle = {
     display: "flex",
     alignItems: "center",
-    gap: "12px",
+    gap: "10px",
     width: "100%",
-    padding: "9px 14px",
+    padding: "8px 12px",
     border: "none",
     backgroundColor: "transparent",
-    color: "#0f0f0f",
-    fontSize: "13.5px",
+    color: "#f1f1f1",
+    fontSize: "13px",
     fontWeight: 400,
+    lineHeight: 1.25,
     textAlign: "left",
     cursor: "pointer",
   };
@@ -269,11 +277,6 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo, onHideVideo }) {
           >
             {autoDuration}
           </span>
-        )}
-
-        {/* Live Watching Count */}
-        {video.isLive && video.watching && (
-          <span className="watching-count">{video.watching} watching</span>
         )}
       </div>
 
@@ -379,19 +382,13 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo, onHideVideo }) {
             <span> • </span>
             {displayTimeAgo}
           </p>
-
-          {/* Sponsored Label */}
-          {video.isSponsored && (
-            <p className="sponsored-label">
-              <strong>Sponsored</strong>
-              <span> • </span>
-              {video.sponsor}
-            </p>
-          )}
         </div>
 
-        {/* 3-Dot Menu + YouTube-style Dropdown */}
-        <div ref={menuContainerRef} style={{ position: "relative", flexShrink: 0 }}>
+        {/* Compact 3-Dot Menu */}
+        <div
+          ref={menuContainerRef}
+          style={{ position: "relative", flexShrink: 0 }}
+        >
           <button
             type="button"
             className="video-menu-button"
@@ -421,136 +418,105 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo, onHideVideo }) {
                 position: "absolute",
                 top: "calc(100% + 4px)",
                 right: 0,
-                width: "235px",
-                backgroundColor: "#ffffff",
-                borderRadius: "12px",
-                padding: "8px 0",
-                boxShadow: "0 4px 20px rgba(0, 0, 0, 0.16)",
-                border: "1px solid #ececec",
+                width: "168px",
+                backgroundColor: "#212121",
+                borderRadius: "10px",
+                padding: "6px 0",
+                boxShadow: "0 4px 16px rgba(0, 0, 0, 0.28)",
+                border: "1px solid rgba(255, 255, 255, 0.08)",
                 zIndex: 950,
               }}
             >
               <button
                 type="button"
                 style={optionStyle}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f2f2f2")}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                onMouseEnter={(e) =>
+                  (e.currentTarget.style.backgroundColor =
+                    "rgba(255, 255, 255, 0.08)")
+                }
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.backgroundColor = "transparent")
+                }
                 onClick={() => setMenuOpen(false)}
               >
-                <ListPlus size={18} />
+                <ListPlus size={16} />
                 <span>Add to queue</span>
               </button>
 
               <button
                 type="button"
                 style={optionStyle}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f2f2f2")}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                onMouseEnter={(e) =>
+                  (e.currentTarget.style.backgroundColor =
+                    "rgba(255, 255, 255, 0.08)")
+                }
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.backgroundColor = "transparent")
+                }
                 onClick={() => setMenuOpen(false)}
               >
-                <Clock size={18} />
-                <span>Save to Watch later</span>
-              </button>
-
-              <button
-                type="button"
-                style={optionStyle}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f2f2f2")}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-                onClick={() => setMenuOpen(false)}
-              >
-                <Bookmark size={18} />
+                <Bookmark size={16} />
                 <span>Save to playlist</span>
               </button>
 
               <button
                 type="button"
                 style={optionStyle}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f2f2f2")}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                onMouseEnter={(e) =>
+                  (e.currentTarget.style.backgroundColor =
+                    "rgba(255, 255, 255, 0.08)")
+                }
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.backgroundColor = "transparent")
+                }
                 onClick={handleDownload}
               >
-                <Download size={18} />
+                <Download size={16} />
                 <span>Download</span>
               </button>
 
               <button
                 type="button"
                 style={optionStyle}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f2f2f2")}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                onMouseEnter={(e) =>
+                  (e.currentTarget.style.backgroundColor =
+                    "rgba(255, 255, 255, 0.08)")
+                }
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.backgroundColor = "transparent")
+                }
                 onClick={handleShare}
               >
-                <Share2 size={18} />
+                <Share2 size={16} />
                 <span>Share</span>
-              </button>
-
-              <div style={{ height: "1px", backgroundColor: "#efefef", margin: "6px 0" }} />
-
-              <button
-                type="button"
-                style={optionStyle}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f2f2f2")}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-                onClick={() => {
-                  setMenuOpen(false);
-                  if (onHideVideo && videoId) onHideVideo(videoId);
-                }}
-              >
-                <Ban size={18} />
-                <span>Not interested</span>
-              </button>
-
-              <button
-                type="button"
-                style={optionStyle}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f2f2f2")}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-                onClick={() => {
-                  setMenuOpen(false);
-                  if (onHideVideo && videoId) onHideVideo(videoId);
-                }}
-              >
-                <MinusCircle size={18} />
-                <span>Don&apos;t recommend channel</span>
-              </button>
-
-              <button
-                type="button"
-                style={optionStyle}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f2f2f2")}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-                onClick={() => {
-                  setMenuOpen(false);
-                  alert("Report submitted.");
-                }}
-              >
-                <Flag size={18} />
-                <span>Report</span>
               </button>
 
               {isOwner && (
                 <>
                   <div
-                    style={{ height: "1px", backgroundColor: "#efefef", margin: "6px 0" }}
+                    style={{
+                      height: "1px",
+                      backgroundColor: "rgba(255, 255, 255, 0.1)",
+                      margin: "4px 0",
+                    }}
                   />
                   <button
                     type="button"
                     disabled={deleting}
                     style={{
                       ...optionStyle,
-                      color: "#c62828",
-                      fontWeight: 500,
+                      color: "#ff6b6b",
                     }}
                     onMouseEnter={(e) =>
-                      (e.currentTarget.style.backgroundColor = "#fdecea")
+                      (e.currentTarget.style.backgroundColor =
+                        "rgba(255, 107, 107, 0.12)")
                     }
                     onMouseLeave={(e) =>
                       (e.currentTarget.style.backgroundColor = "transparent")
                     }
                     onClick={handleDeleteClick}
                   >
-                    <Trash2 size={18} color="#c62828" />
+                    <Trash2 size={16} color="#ff6b6b" />
                     <span>{deleting ? "Deleting..." : "Delete"}</span>
                   </button>
                 </>
@@ -559,24 +525,6 @@ function VideoCard({ video, onSelectVideo, onDeleteVideo, onHideVideo }) {
           )}
         </div>
       </div>
-
-      {/* Sponsored Buttons */}
-      {video.isSponsored && (
-        <div className="sponsored-actions">
-          <button
-            type="button"
-            className="watch-button"
-            onClick={handleVideoClick}
-          >
-            <Play size={16} />
-            Watch
-          </button>
-
-          <button type="button" className="visit-button">
-            Visit site
-          </button>
-        </div>
-      )}
     </div>
   );
 }
