@@ -1,4 +1,3 @@
-//Sidebar.jsx
 
 import React, { useState, useEffect } from "react";
 import {
@@ -23,21 +22,6 @@ import {
   CircleUserRound,
   X,
 } from "lucide-react";
-
-const subscriptions = [
-  {
-    name: "Zara",
-    image:
-      "https://t4.ftcdn.net/jpg/00/89/37/17/360_F_89371738_xF6Hyh4C8uEVLq6naDNhPwEE77Jl18lp.jpg",
-    unread: true,
-  },
-  {
-    name: "Test",
-    image:
-      "https://mir-s3-cdn-cf.behance.net/project_modules/fs/c03556114755609.60410e3d8d4c8.jpg",
-    unread: true,
-  },
-];
 
 const collapsedLinks = [
   { name: "Home", icon: House },
@@ -74,7 +58,6 @@ function Sidebar({ isOpen, onClose }) {
   const [activeItem, setActiveItem] = useState("Home");
   const [showMoreYou, setShowMoreYou] = useState(false);
 
-  // Detect mobile screen
   const [isMobile, setIsMobile] = useState(
     window.innerWidth <= 768
   );
@@ -160,29 +143,6 @@ function Sidebar({ isOpen, onClose }) {
               <span>Subscriptions</span>
               <ChevronRight size={18} />
             </div>
-
-            {subscriptions.map((channel) => (
-              <button
-                type="button"
-                className="subscription-item"
-                key={channel.name}
-                onClick={() => handleItemClick(channel.name)}
-              >
-                <img
-                  src={channel.image}
-                  alt={channel.name}
-                  className="subscription-avatar"
-                />
-
-                <span className="subscription-name">
-                  {channel.name}
-                </span>
-
-                {channel.unread && (
-                  <span className="unread-dot"></span>
-                )}
-              </button>
-            ))}
           </div>
 
           {/* You Section */}
@@ -320,29 +280,6 @@ function Sidebar({ isOpen, onClose }) {
           <span>Subscriptions</span>
           <ChevronRight size={18} />
         </div>
-
-        {subscriptions.map((channel) => (
-          <button
-            type="button"
-            className="subscription-item"
-            key={channel.name}
-            onClick={() => setActiveItem(channel.name)}
-          >
-            <img
-              src={channel.image}
-              alt={channel.name}
-              className="subscription-avatar"
-            />
-
-            <span className="subscription-name">
-              {channel.name}
-            </span>
-
-            {channel.unread && (
-              <span className="unread-dot"></span>
-            )}
-          </button>
-        ))}
       </div>
 
       {/* You Section */}
