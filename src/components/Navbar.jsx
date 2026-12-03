@@ -23,8 +23,9 @@ function Navbar({
   allVideos = [],
   onSelectSuggestion,
   onSearchQueryChange,
+  initialSearchQuery = "",
 }) {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const [suggestions, setSuggestions] = useState([]);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
@@ -35,6 +36,10 @@ function Navbar({
   const navigate = useNavigate();
   const navRef = useRef(null);
   const searchBoxRef = useRef(null);
+
+  useEffect(() => {
+    setSearchQuery(initialSearchQuery);
+  }, [initialSearchQuery]);
 
   const savedUser = JSON.parse(localStorage.getItem("user") || "null");
   const isLoggedIn = Boolean(localStorage.getItem("token") && savedUser);
