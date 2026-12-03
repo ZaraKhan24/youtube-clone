@@ -173,6 +173,7 @@ export default function SearchPage() {
   return (
     <div className="homepage">
       <Navbar
+        initialSearchQuery={query}
         onMenuClick={() => setIsSidebarOpen((prev) => !prev)}
         onOpenUploadModal={() => navigate("/")}
         allVideos={videos}
