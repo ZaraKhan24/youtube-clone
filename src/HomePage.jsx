@@ -161,11 +161,9 @@ function HomePage() {
     }
   };
 
-  // Filter by selected category + search query
-  const trimmedQuery = searchQuery.trim().toLowerCase();
+  // Filter only by selected category (search triggers on Enter / Search button)
   const visibleVideos = videos
     .filter((vid) => {
-      // 1. Category Filter
       if (
         selectedCategory !== "All" &&
         selectedCategory !== "Recently uploaded"
@@ -177,17 +175,11 @@ function HomePage() {
         const title = String(vid.title || "").toLowerCase();
         const description = String(vid.description || "").toLowerCase();
 
-        const matchesCategory =
+        return (
           vidCategory === target ||
           title.includes(target) ||
-          description.includes(target);
-
-        if (!matchesCategory) return false;
-      }
-
-      // 2. Search Input Filter
-      if (trimmedQuery) {
-        return (vid.title || "").toLowerCase().includes(trimmedQuery);
+          description.includes(target)
+        );
       }
 
       return true;
@@ -236,8 +228,7 @@ function HomePage() {
             ) : visibleVideos.length === 0 ? (
               <p style={{ padding: "20px" }}>
                 No videos found
-                {selectedCategory !== "All" ? ` in "${selectedCategory}"` : ""}
-                {searchQuery ? ` for "${searchQuery}"` : ""}.
+                {selectedCategory !== "All" ? ` in "${selectedCategory}"` : ""}.
               </p>
             ) : (
               visibleVideos.map((video, index) => (
