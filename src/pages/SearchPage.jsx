@@ -320,7 +320,7 @@ export default function SearchPage() {
         </main>
       </div>
 
-      <ChatBot />
+      <ChatBot videos={videos} />
     </div>
   );
 }
