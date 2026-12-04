@@ -7,6 +7,8 @@ const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 
+const CHAT_STORAGE_KEY = "yt_chatbot_session_state_v1";
+
 const INITIAL_ASSISTANT_MESSAGE = {
   role: "assistant",
   content:
@@ -14,6 +16,53 @@ const INITIAL_ASSISTANT_MESSAGE = {
   recommendations: [],
   isError: false,
 };
+
+function isFullPageReload() {
+  if (typeof window === "undefined") return false;
+  try {
+    const navEntries = window.performance?.getEntriesByType?.("navigation");
+    if (Array.isArray(navEntries) && navEntries.length > 0) {
+      return navEntries[0].type === "reload";
+    }
+    return window.performance?.navigation?.type === 1;
+  } catch {
+    return false;
+  }
+}
+
+function loadPersistedChatState() {
+  if (typeof window === "undefined") {
+    return { messages: [INITIAL_ASSISTANT_MESSAGE], lastFailedPrompt: "" };
+  }
+
+  try {
+    if (isFullPageReload()) {
+      window.sessionStorage.removeItem(CHAT_STORAGE_KEY);
+      return { messages: [INITIAL_ASSISTANT_MESSAGE], lastFailedPrompt: "" };
+    }
+
+    const raw = window.sessionStorage.getItem(CHAT_STORAGE_KEY);
+    if (!raw) {
+      return { messages: [INITIAL_ASSISTANT_MESSAGE], lastFailedPrompt: "" };
+    }
+
+    const parsed = JSON.parse(raw);
+    const savedMessages =
+      Array.isArray(parsed?.messages) && parsed.messages.length > 0
+        ? parsed.messages
+        : [INITIAL_ASSISTANT_MESSAGE];
+
+    return {
+      messages: savedMessages,
+      lastFailedPrompt:
+        typeof parsed?.lastFailedPrompt === "string"
+          ? parsed.lastFailedPrompt
+          : "",
+    };
+  } catch {
+    return { messages: [INITIAL_ASSISTANT_MESSAGE], lastFailedPrompt: "" };
+  }
+}
 
 function renderInlineBold(lineText) {
   const parts = lineText.split(/(\*\*[^*]+\*\*)/g);
@@ -49,34 +98,88 @@ function extractVideoRecommendationsFromText(text, availableVideos = []) {
   const cleanText = String(text || "");
   if (!cleanText.trim()) return [];
 
-  const boldMatches = [...cleanText.matchAll(/\*\*([^*]+)\*\*/g)]
-    .map((m) => m[1].trim())
-    .filter(Boolean);
-
-  const uniqueTitles = [...new Set(boldMatches)];
+  const lowerText = cleanText.toLowerCase();
   const matchedList = [];
 
-  for (const rawTitle of uniqueTitles) {
-    const lower = rawTitle.toLowerCase();
-    const found = Array.isArray(availableVideos)
-      ? availableVideos.find(
-          (v) =>
-            String(v?.title || "").trim().toLowerCase() === lower ||
-            String(v?.title || "").toLowerCase().includes(lower)
-        )
+  const addVideoMatch = (videoObj, fallbackTitle = "") => {
+    if (videoObj) {
+      const vidId = String(videoObj._id || videoObj.id || "");
+      const titleKey = String(videoObj.title || fallbackTitle || "")
+        .trim()
+        .toLowerCase();
+      const exists = matchedList.some((item) => {
+        const itemId = String(item._id || item.id || "");
+        if (vidId && itemId) return vidId === itemId;
+        return (
+          String(item.title || "")
+            .trim()
+            .toLowerCase() === titleKey
+        );
+      });
+      if (!exists) {
+        matchedList.push(videoObj);
+      }
+      return;
+    }
+
+    const cleanTitle = String(fallbackTitle || "").trim();
+    if (!cleanTitle) return;
+    const exists = matchedList.some(
+      (item) =>
+        String(item.title || "")
+          .trim()
+          .toLowerCase() === cleanTitle.toLowerCase()
+    );
+    if (!exists) {
+      matchedList.push({ title: cleanTitle });
+    }
+  };
+
+  // 1. Direct match against videos passed from parent page
+  if (Array.isArray(availableVideos) && availableVideos.length > 0) {
+    const sortedByTitleLength = [...availableVideos]
+      .filter((v) => String(v?.title || "").trim().length > 0)
+      .sort(
+        (a, b) => String(b.title || "").length - String(a.title || "").length
+      );
+
+    for (const vid of sortedByTitleLength) {
+      const titleStr = String(vid.title || "").trim();
+      if (titleStr.length >= 2 && lowerText.includes(titleStr.toLowerCase())) {
+        addVideoMatch(vid, titleStr);
+      }
+    }
+  }
+
+  // 2. Also extract **bold** or quoted titles ("..." / “...”) if mentioned
+  const candidatePatterns = [
+    ...cleanText.matchAll(/\*\*([^*]+)\*\*/g),
+    ...cleanText.matchAll(/[“"]([^”"\n]{2,80})[”"]/g),
+  ];
+
+  for (const match of candidatePatterns) {
+    const candidate = String(match[1] || "").trim();
+    if (
+      !candidate ||
+      /^(note|tip|summary|channel|category|video|videos|here)$/i.test(candidate)
+    ) {
+      continue;
+    }
+
+    const foundVideo = Array.isArray(availableVideos)
+      ? availableVideos.find((v) => {
+          const vTitle = String(v?.title || "")
+            .trim()
+            .toLowerCase();
+          const cLower = candidate.toLowerCase();
+          return vTitle === cLower || vTitle.includes(cLower);
+        })
       : null;
 
-    if (found) {
-      const fid = found._id || found.id;
-      if (!matchedList.some((item) => (item._id || item.id) === fid)) {
-        matchedList.push(found);
-      }
-    } else if (
-      rawTitle.length >= 2 &&
-      rawTitle.length <= 80 &&
-      !/^(note|tip|summary|channel|category)$/i.test(rawTitle)
-    ) {
-      matchedList.push({ title: rawTitle });
+    if (foundVideo) {
+      addVideoMatch(foundVideo, candidate);
+    } else if (matchedList.length === 0) {
+      addVideoMatch(null, candidate);
     }
   }
 
@@ -85,14 +188,33 @@ function extractVideoRecommendationsFromText(text, availableVideos = []) {
 
 function ChatBot({ videos = [] }) {
   const navigate = useNavigate();
+  const initialStateRef = useRef(null);
+  if (!initialStateRef.current) {
+    initialStateRef.current = loadPersistedChatState();
+  }
+
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [lastFailedPrompt, setLastFailedPrompt] = useState("");
-  const [messages, setMessages] = useState([INITIAL_ASSISTANT_MESSAGE]);
+  const [lastFailedPrompt, setLastFailedPrompt] = useState(
+    initialStateRef.current.lastFailedPrompt
+  );
+  const [messages, setMessages] = useState(initialStateRef.current.messages);
 
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.sessionStorage.setItem(
+        CHAT_STORAGE_KEY,
+        JSON.stringify({ messages, lastFailedPrompt })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [messages, lastFailedPrompt]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -198,6 +320,13 @@ function ChatBot({ videos = [] }) {
     if (loading) return;
     setLastFailedPrompt("");
     setMessages([INITIAL_ASSISTANT_MESSAGE]);
+    if (typeof window !== "undefined") {
+      try {
+        window.sessionStorage.removeItem(CHAT_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+    }
     inputRef.current?.focus();
   };
 
