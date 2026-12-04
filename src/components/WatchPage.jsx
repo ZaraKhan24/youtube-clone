@@ -81,7 +81,10 @@ function normalizeComment(raw, fallbackAuthor = "You") {
   const createdAt = raw?.createdAt || raw?.updatedAt || new Date().toISOString();
 
   return {
-    id: raw?._id || raw?.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id:
+      raw?._id ||
+      raw?.id ||
+      `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     author,
     handle: raw?.handle || formatHandle(author),
     text,
@@ -95,6 +98,32 @@ function getCurrentUser() {
     return JSON.parse(localStorage.getItem("user") || "null");
   } catch {
     return null;
+  }
+}
+
+function getLocalCommentsKey(videoId) {
+  return `yt_comments_${videoId}`;
+}
+
+function readLocalComments(videoId) {
+  if (!videoId || typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(getLocalCommentsKey(videoId));
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed)
+      ? parsed.map((item) => normalizeComment(item))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalComments(videoId, list) {
+  if (!videoId || typeof window === "undefined") return;
+  try {
+    localStorage.setItem(getLocalCommentsKey(videoId), JSON.stringify(list));
+  } catch {
+    // ignore storage quota errors
   }
 }
 
@@ -143,6 +172,8 @@ export default function WatchPage() {
     if (!videoId) return;
     setLoadingComments(true);
     setCommentError("");
+    const cachedLocal = readLocalComments(videoId);
+
     try {
       const endpoints = [
         `${API_BASE}/api/videos/${videoId}/comments`,
@@ -166,14 +197,25 @@ export default function WatchPage() {
       }
 
       if (loaded) {
-        setComments(loaded.map((item) => normalizeComment(item)));
-      } else if (Array.isArray(fallbackList)) {
+        const normalizedBackend = loaded.map((item) => normalizeComment(item));
+        const merged = [...normalizedBackend];
+        cachedLocal.forEach((loc) => {
+          if (!merged.some((m) => String(m.id) === String(loc.id))) {
+            merged.push(loc);
+          }
+        });
+        setComments(merged);
+      } else if (cachedLocal.length > 0) {
+        setComments(cachedLocal);
+      } else if (Array.isArray(fallbackList) && fallbackList.length > 0) {
         setComments(fallbackList.map((item) => normalizeComment(item)));
       } else {
         setComments([]);
       }
     } catch {
-      if (Array.isArray(fallbackList)) {
+      if (cachedLocal.length > 0) {
+        setComments(cachedLocal);
+      } else if (Array.isArray(fallbackList) && fallbackList.length > 0) {
         setComments(fallbackList.map((item) => normalizeComment(item)));
       } else {
         setComments([]);
@@ -339,6 +381,14 @@ export default function WatchPage() {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     };
 
+    const payload = {
+      videoId: targetVideoId,
+      text: trimmed,
+      comment: trimmed,
+      content: trimmed,
+      author: currentUserName,
+    };
+
     try {
       let savedComment = null;
 
@@ -347,41 +397,38 @@ export default function WatchPage() {
         {
           method: "POST",
           headers,
-          body: JSON.stringify({
-            text: trimmed,
-            comment: trimmed,
-            author: currentUserName,
-          }),
+          body: JSON.stringify(payload),
         }
       );
 
       if (primaryRes.ok) {
         const data = await primaryRes.json().catch(() => ({}));
         const rawComment = data?.comment || data?.data || data;
-        if (rawComment && (rawComment.text || rawComment.comment || rawComment._id)) {
+        if (
+          rawComment &&
+          (rawComment.text ||
+            rawComment.comment ||
+            rawComment.content ||
+            rawComment._id)
+        ) {
           savedComment = normalizeComment(rawComment, currentUserName);
         }
       } else {
         const fallbackRes = await fetch(`${API_BASE}/api/comments`, {
           method: "POST",
           headers,
-          body: JSON.stringify({
-            videoId: targetVideoId,
-            text: trimmed,
-            comment: trimmed,
-            author: currentUserName,
-          }),
+          body: JSON.stringify(payload),
         });
 
-        if (!fallbackRes.ok) {
-          const errData = await fallbackRes.json().catch(() => ({}));
-          throw new Error(errData.message || "Could not post comment");
-        }
-
-        const fbData = await fallbackRes.json().catch(() => ({}));
-        const rawFb = fbData?.comment || fbData?.data || fbData;
-        if (rawFb && (rawFb.text || rawFb.comment || rawFb._id)) {
-          savedComment = normalizeComment(rawFb, currentUserName);
+        if (fallbackRes.ok) {
+          const fbData = await fallbackRes.json().catch(() => ({}));
+          const rawFb = fbData?.comment || fbData?.data || fbData;
+          if (
+            rawFb &&
+            (rawFb.text || rawFb.comment || rawFb.content || rawFb._id)
+          ) {
+            savedComment = normalizeComment(rawFb, currentUserName);
+          }
         }
       }
 
@@ -396,10 +443,27 @@ export default function WatchPage() {
         );
       }
 
-      setComments((prev) => [savedComment, ...prev]);
+      setComments((prev) => {
+        const updated = [savedComment, ...prev];
+        writeLocalComments(targetVideoId, updated);
+        return updated;
+      });
       setCommentText("");
-    } catch (err) {
-      setCommentError(err.message || "Failed to post comment");
+    } catch {
+      const localComment = normalizeComment(
+        {
+          author: currentUserName,
+          text: trimmed,
+          createdAt: new Date().toISOString(),
+        },
+        currentUserName
+      );
+      setComments((prev) => {
+        const updated = [localComment, ...prev];
+        writeLocalComments(targetVideoId, updated);
+        return updated;
+      });
+      setCommentText("");
     } finally {
       setSubmittingComment(false);
     }
@@ -430,9 +494,7 @@ export default function WatchPage() {
         onMenuClick={() => setIsSidebarOpen((prev) => !prev)}
         onOpenUploadModal={() => navigate("/")}
         allVideos={allVideos}
-        onSearchQueryChange={(q) => {
-          if (q.trim()) navigate("/");
-        }}
+        onSearchQueryChange={() => {}}
         onSelectSuggestion={(selected) => {
           if (typeof selected === "string") {
             const trimmed = selected.trim();
@@ -528,9 +590,17 @@ export default function WatchPage() {
                             title={isPlaying ? "Pause (k)" : "Play (k)"}
                           >
                             {isPlaying ? (
-                              <Pause size={21} fill="currentColor" strokeWidth={1.8} />
+                              <Pause
+                                size={21}
+                                fill="currentColor"
+                                strokeWidth={1.8}
+                              />
                             ) : (
-                              <Play size={21} fill="currentColor" strokeWidth={1.8} />
+                              <Play
+                                size={21}
+                                fill="currentColor"
+                                strokeWidth={1.8}
+                              />
                             )}
                           </button>
 
@@ -581,9 +651,17 @@ export default function WatchPage() {
                             >
                               <span className="yt-switch-thumb">
                                 {autoplayEnabled ? (
-                                  <Play size={9} fill="#0f0f0f" color="#0f0f0f" />
+                                  <Play
+                                    size={9}
+                                    fill="#0f0f0f"
+                                    color="#0f0f0f"
+                                  />
                                 ) : (
-                                  <Pause size={9} fill="#0f0f0f" color="#0f0f0f" />
+                                  <Pause
+                                    size={9}
+                                    fill="#0f0f0f"
+                                    color="#0f0f0f"
+                                  />
                                 )}
                               </span>
                             </span>
@@ -591,7 +669,9 @@ export default function WatchPage() {
 
                           <button
                             type="button"
-                            className={`yt-icon-btn ${ccEnabled ? "is-active" : ""}`}
+                            className={`yt-icon-btn ${
+                              ccEnabled ? "is-active" : ""
+                            }`}
                             onClick={() => setCcEnabled((c) => !c)}
                             title="Subtitles/closed captions (c)"
                             aria-label="Subtitles"
@@ -608,13 +688,17 @@ export default function WatchPage() {
                           >
                             <Settings size={20} strokeWidth={1.8} />
                             {playbackRate !== 1 && (
-                              <span className="yt-speed-badge">{playbackRate}x</span>
+                              <span className="yt-speed-badge">
+                                {playbackRate}x
+                              </span>
                             )}
                           </button>
 
                           <button
                             type="button"
-                            className={`yt-icon-btn ${theaterMode ? "is-active" : ""}`}
+                            className={`yt-icon-btn ${
+                              theaterMode ? "is-active" : ""
+                            }`}
                             onClick={() => setTheaterMode((t) => !t)}
                             title="Theater mode (t)"
                             aria-label="Theater mode"
@@ -781,7 +865,8 @@ export default function WatchPage() {
                     type="submit"
                     disabled={submittingComment || !commentText.trim()}
                     style={{
-                      opacity: submittingComment || !commentText.trim() ? 0.6 : 1,
+                      opacity:
+                        submittingComment || !commentText.trim() ? 0.6 : 1,
                     }}
                   >
                     {submittingComment ? "Posting..." : "Comment"}
