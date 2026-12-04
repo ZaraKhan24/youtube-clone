@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   ThumbsUp,
@@ -12,6 +12,7 @@ import {
   Settings,
   RectangleHorizontal,
   Maximize,
+  ListFilter,
 } from "lucide-react";
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
@@ -30,6 +31,71 @@ function formatClock(sec) {
   const secs = total % 60;
   const pad = (n) => String(n).padStart(2, "0");
   return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${mins}:${pad(secs)}`;
+}
+
+function formatTimeAgo(dateInput) {
+  if (!dateInput) return "just now";
+  const date = new Date(dateInput);
+  if (Number.isNaN(date.getTime())) return String(dateInput);
+
+  const diffSeconds = Math.max(
+    0,
+    Math.floor((Date.now() - date.getTime()) / 1000)
+  );
+  if (diffSeconds < 60) return "just now";
+
+  const diffMinutes = Math.floor(diffSeconds / 60);
+  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 30) return `${diffDays}d ago`;
+
+  const diffMonths = Math.floor(diffDays / 30);
+  if (diffMonths < 12) return `${diffMonths}mo ago`;
+
+  const diffYears = Math.floor(diffDays / 365);
+  return `${diffYears}y ago`;
+}
+
+function formatHandle(name) {
+  const clean = String(name || "user")
+    .trim()
+    .replace(/\s+/g, "")
+    .replace(/[^a-zA-Z0-9_.-]/g, "");
+  return `@${(clean || "user").toLowerCase()}`;
+}
+
+function normalizeComment(raw, fallbackAuthor = "You") {
+  const author =
+    raw?.author ||
+    raw?.userName ||
+    raw?.username ||
+    raw?.user?.name ||
+    raw?.user?.username ||
+    fallbackAuthor;
+
+  const text = raw?.text || raw?.comment || raw?.content || "";
+  const createdAt = raw?.createdAt || raw?.updatedAt || new Date().toISOString();
+
+  return {
+    id: raw?._id || raw?.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    author,
+    handle: raw?.handle || formatHandle(author),
+    text,
+    createdAt,
+    timeLabel: raw?.timeAgo || formatTimeAgo(createdAt),
+  };
+}
+
+function getCurrentUser() {
+  try {
+    return JSON.parse(localStorage.getItem("user") || "null");
+  } catch {
+    return null;
+  }
 }
 
 export default function WatchPage() {
@@ -56,13 +122,66 @@ export default function WatchPage() {
   const [playbackRate, setPlaybackRate] = useState(1);
   const [theaterMode, setTheaterMode] = useState(false);
 
-  // Social & UI state
+  // Social & Comments state
   const [reaction, setReaction] = useState("none"); // "none" | "like" | "dislike"
   const [likeCount, setLikeCount] = useState(0);
   const [subscribed, setSubscribed] = useState(false);
   const [showFullDesc, setShowFullDesc] = useState(false);
+
   const [commentText, setCommentText] = useState("");
   const [comments, setComments] = useState([]);
+  const [loadingComments, setLoadingComments] = useState(false);
+  const [submittingComment, setSubmittingComment] = useState(false);
+  const [commentError, setCommentError] = useState("");
+  const [sortBy, setSortBy] = useState("newest"); // "newest" | "oldest"
+
+  const currentUser = getCurrentUser();
+  const currentUserName =
+    currentUser?.name || currentUser?.username || "You";
+
+  const fetchCommentsForVideo = useCallback(async (videoId, fallbackList = []) => {
+    if (!videoId) return;
+    setLoadingComments(true);
+    setCommentError("");
+    try {
+      const endpoints = [
+        `${API_BASE}/api/videos/${videoId}/comments`,
+        `${API_BASE}/api/comments?videoId=${encodeURIComponent(videoId)}`,
+      ];
+
+      let loaded = null;
+      for (const url of endpoints) {
+        const res = await fetch(url);
+        if (!res.ok) continue;
+        const data = await res.json().catch(() => null);
+        const list = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.comments)
+          ? data.comments
+          : null;
+        if (list) {
+          loaded = list;
+          break;
+        }
+      }
+
+      if (loaded) {
+        setComments(loaded.map((item) => normalizeComment(item)));
+      } else if (Array.isArray(fallbackList)) {
+        setComments(fallbackList.map((item) => normalizeComment(item)));
+      } else {
+        setComments([]);
+      }
+    } catch {
+      if (Array.isArray(fallbackList)) {
+        setComments(fallbackList.map((item) => normalizeComment(item)));
+      } else {
+        setComments([]);
+      }
+    } finally {
+      setLoadingComments(false);
+    }
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -71,6 +190,7 @@ export default function WatchPage() {
     setCurrentTime(0);
     setDuration(0);
     setIsPlaying(false);
+    setCommentError("");
 
     async function loadWatchData() {
       setLoading(true);
@@ -98,6 +218,12 @@ export default function WatchPage() {
 
         setVideo(current);
         setLikeCount(Number(current?.likes) || 0);
+
+        const resolvedId = current?._id || current?.id || id;
+        const embeddedComments = Array.isArray(current?.comments)
+          ? current.comments
+          : [];
+        await fetchCommentsForVideo(resolvedId, embeddedComments);
       } catch (err) {
         setError(err.message || "Unable to load video");
       } finally {
@@ -106,7 +232,7 @@ export default function WatchPage() {
     }
 
     if (id) loadWatchData();
-  }, [id]);
+  }, [id, fetchCommentsForVideo]);
 
   const togglePlay = () => {
     const el = videoRef.current;
@@ -196,15 +322,87 @@ export default function WatchPage() {
     }
   };
 
-  const handleAddComment = (e) => {
+  const handleAddComment = async (e) => {
     e.preventDefault();
     const trimmed = commentText.trim();
-    if (!trimmed) return;
-    setComments((prev) => [
-      { id: Date.now(), author: "You", text: trimmed },
-      ...prev,
-    ]);
-    setCommentText("");
+    if (!trimmed || submittingComment) return;
+
+    const targetVideoId = video?._id || video?.id || id;
+    if (!targetVideoId) return;
+
+    setSubmittingComment(true);
+    setCommentError("");
+
+    const token = localStorage.getItem("token");
+    const headers = {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+
+    try {
+      let savedComment = null;
+
+      const primaryRes = await fetch(
+        `${API_BASE}/api/videos/${targetVideoId}/comments`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            text: trimmed,
+            comment: trimmed,
+            author: currentUserName,
+          }),
+        }
+      );
+
+      if (primaryRes.ok) {
+        const data = await primaryRes.json().catch(() => ({}));
+        const rawComment = data?.comment || data?.data || data;
+        if (rawComment && (rawComment.text || rawComment.comment || rawComment._id)) {
+          savedComment = normalizeComment(rawComment, currentUserName);
+        }
+      } else {
+        const fallbackRes = await fetch(`${API_BASE}/api/comments`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            videoId: targetVideoId,
+            text: trimmed,
+            comment: trimmed,
+            author: currentUserName,
+          }),
+        });
+
+        if (!fallbackRes.ok) {
+          const errData = await fallbackRes.json().catch(() => ({}));
+          throw new Error(errData.message || "Could not post comment");
+        }
+
+        const fbData = await fallbackRes.json().catch(() => ({}));
+        const rawFb = fbData?.comment || fbData?.data || fbData;
+        if (rawFb && (rawFb.text || rawFb.comment || rawFb._id)) {
+          savedComment = normalizeComment(rawFb, currentUserName);
+        }
+      }
+
+      if (!savedComment) {
+        savedComment = normalizeComment(
+          {
+            author: currentUserName,
+            text: trimmed,
+            createdAt: new Date().toISOString(),
+          },
+          currentUserName
+        );
+      }
+
+      setComments((prev) => [savedComment, ...prev]);
+      setCommentText("");
+    } catch (err) {
+      setCommentError(err.message || "Failed to post comment");
+    } finally {
+      setSubmittingComment(false);
+    }
   };
 
   const recommendations = allVideos.filter(
@@ -214,6 +412,17 @@ export default function WatchPage() {
   const channelName = video?.channelName || "Creator";
   const progressPercent =
     duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+
+  const displayedComments = [...comments].sort((a, b) => {
+    const timeA = new Date(a.createdAt || 0).getTime();
+    const timeB = new Date(b.createdAt || 0).getTime();
+    if (Number.isFinite(timeA) && Number.isFinite(timeB) && timeA !== timeB) {
+      return sortBy === "newest" ? timeB - timeA : timeA - timeB;
+    }
+    return 0;
+  });
+
+  const userInitial = currentUserName.trim().charAt(0).toUpperCase() || "Y";
 
   return (
     <div className="homepage">
@@ -225,6 +434,13 @@ export default function WatchPage() {
           if (q.trim()) navigate("/");
         }}
         onSelectSuggestion={(selected) => {
+          if (typeof selected === "string") {
+            const trimmed = selected.trim();
+            if (trimmed) {
+              navigate(`/results?search_query=${encodeURIComponent(trimmed)}`);
+            }
+            return;
+          }
           const vidId = selected?._id || selected?.id;
           if (vidId) navigate(`/watch/${vidId}`);
         }}
@@ -498,29 +714,172 @@ export default function WatchPage() {
                 )}
               </div>
 
+              {/* YouTube-Style Comments Section */}
               <div className="watch-comments-section">
-                <h3>{comments.length} Comments</h3>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "24px",
+                    marginBottom: "16px",
+                  }}
+                >
+                  <h3 style={{ margin: 0 }}>{comments.length} Comments</h3>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSortBy((prev) =>
+                        prev === "newest" ? "oldest" : "newest"
+                      )
+                    }
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      border: "none",
+                      background: "transparent",
+                      color: "#0f0f0f",
+                      fontSize: "14px",
+                      fontWeight: 500,
+                      cursor: "pointer",
+                      padding: "4px 6px",
+                      borderRadius: "6px",
+                    }}
+                  >
+                    <ListFilter size={18} />
+                    <span>
+                      Sort by ({sortBy === "newest" ? "Newest" : "Oldest"})
+                    </span>
+                  </button>
+                </div>
+
                 <form
                   onSubmit={handleAddComment}
                   className="watch-comment-form"
+                  style={{ alignItems: "center" }}
                 >
+                  <div
+                    className="watch-avatar"
+                    style={{
+                      width: "36px",
+                      height: "36px",
+                      fontSize: "14px",
+                      backgroundColor: "#455a64",
+                    }}
+                  >
+                    {userInitial}
+                  </div>
                   <input
                     type="text"
                     placeholder="Add a comment..."
                     value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
+                    disabled={submittingComment}
                   />
-                  <button type="submit">Comment</button>
+                  <button
+                    type="submit"
+                    disabled={submittingComment || !commentText.trim()}
+                    style={{
+                      opacity: submittingComment || !commentText.trim() ? 0.6 : 1,
+                    }}
+                  >
+                    {submittingComment ? "Posting..." : "Comment"}
+                  </button>
                 </form>
 
-                <div className="watch-comment-list">
-                  {comments.map((c) => (
-                    <div key={c.id} className="watch-comment-item">
-                      <strong>{c.author}</strong>
-                      <p>{c.text}</p>
-                    </div>
-                  ))}
-                </div>
+                {commentError && (
+                  <p
+                    style={{
+                      color: "#d93025",
+                      fontSize: "13px",
+                      margin: "-10px 0 14px",
+                    }}
+                  >
+                    {commentError}
+                  </p>
+                )}
+
+                {loadingComments ? (
+                  <p style={{ fontSize: "13.5px", color: "#606060" }}>
+                    Loading comments...
+                  </p>
+                ) : (
+                  <div className="watch-comment-list">
+                    {displayedComments.map((c) => {
+                      const initial =
+                        String(c.author || "U")
+                          .trim()
+                          .charAt(0)
+                          .toUpperCase() || "U";
+                      return (
+                        <div
+                          key={c.id}
+                          className="watch-comment-item"
+                          style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: "12px",
+                            backgroundColor: "transparent",
+                            padding: "6px 0",
+                          }}
+                        >
+                          <div
+                            className="watch-avatar"
+                            style={{
+                              width: "36px",
+                              height: "36px",
+                              fontSize: "14px",
+                              backgroundColor: "#37474f",
+                            }}
+                          >
+                            {initial}
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "6px",
+                                marginBottom: "4px",
+                                flexWrap: "wrap",
+                              }}
+                            >
+                              <span
+                                style={{
+                                  fontSize: "13px",
+                                  fontWeight: 600,
+                                  color: "#0f0f0f",
+                                }}
+                              >
+                                {c.handle}
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: "12px",
+                                  color: "#606060",
+                                }}
+                              >
+                                {c.timeLabel}
+                              </span>
+                            </div>
+                            <p
+                              style={{
+                                margin: 0,
+                                fontSize: "14px",
+                                lineHeight: 1.45,
+                                color: "#0f0f0f",
+                                wordBreak: "break-word",
+                              }}
+                            >
+                              {c.text}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 
