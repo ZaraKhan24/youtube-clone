@@ -1011,7 +1011,7 @@ export default function WatchPage() {
         )}
       </div>
 
-      <ChatBot />
+      <ChatBot videos={allVideos} />
     </div>
   );
 }
