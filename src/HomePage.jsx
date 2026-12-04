@@ -263,7 +263,7 @@ function HomePage() {
       />
 
       {/* AI Chatbot Widget */}
-      <ChatBot />
+      <ChatBot videos={videos} />
     </div>
   );
 }
