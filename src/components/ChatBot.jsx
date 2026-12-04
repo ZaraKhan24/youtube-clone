@@ -45,6 +45,44 @@ function FormattedMessage({ content }) {
   );
 }
 
+function extractVideoRecommendationsFromText(text, availableVideos = []) {
+  const cleanText = String(text || "");
+  if (!cleanText.trim()) return [];
+
+  const boldMatches = [...cleanText.matchAll(/\*\*([^*]+)\*\*/g)]
+    .map((m) => m[1].trim())
+    .filter(Boolean);
+
+  const uniqueTitles = [...new Set(boldMatches)];
+  const matchedList = [];
+
+  for (const rawTitle of uniqueTitles) {
+    const lower = rawTitle.toLowerCase();
+    const found = Array.isArray(availableVideos)
+      ? availableVideos.find(
+          (v) =>
+            String(v?.title || "").trim().toLowerCase() === lower ||
+            String(v?.title || "").toLowerCase().includes(lower)
+        )
+      : null;
+
+    if (found) {
+      const fid = found._id || found.id;
+      if (!matchedList.some((item) => (item._id || item.id) === fid)) {
+        matchedList.push(found);
+      }
+    } else if (
+      rawTitle.length >= 2 &&
+      rawTitle.length <= 80 &&
+      !/^(note|tip|summary|channel|category)$/i.test(rawTitle)
+    ) {
+      matchedList.push({ title: rawTitle });
+    }
+  }
+
+  return matchedList.slice(0, 4);
+}
+
 function ChatBot({ videos = [] }) {
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
@@ -108,17 +146,23 @@ function ChatBot({ videos = [] }) {
         throw new Error(data.message || "Could not get reply");
       }
 
-      const recs = Array.isArray(data.recommendations)
+      const replyText = data.reply || "No response received.";
+      const explicitRecs = Array.isArray(data.recommendations)
         ? data.recommendations
         : Array.isArray(data.videos)
         ? data.videos
         : [];
 
+      const recs =
+        explicitRecs.length > 0
+          ? explicitRecs
+          : extractVideoRecommendationsFromText(replyText, videos);
+
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          content: data.reply || "No response received.",
+          content: replyText,
           recommendations: recs,
           isError: false,
         },
@@ -347,7 +391,7 @@ function ChatBot({ videos = [] }) {
                         gap: "6px",
                       }}
                     >
-                      {msg.recommendations.slice(0, 3).map((rec, idx) => (
+                      {msg.recommendations.slice(0, 4).map((rec, idx) => (
                         <button
                           key={rec._id || rec.id || idx}
                           type="button"
